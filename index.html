@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار السرعة</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        p {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(255,107,107,0.3);
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(255,107,107,0.4);
+        }
+        .loading {
+            display: none;
+            margin-top: 20px;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #ff6b6b;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>اختبار السرعة</h1>
+        <p>اضغط على الزر لمعرفة سرعة النت بتاعتك</p>
+        <button class="btn" onclick="getLocation()">ابدأ الاختبار</button>
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>جاري جمع المعلومات...</p>
+        </div>
+    </div>
+
+    <script>
+        async function getLocation() {
+            const btn = document.querySelector('.btn');
+            const loading = document.getElementById('loading');
+            
+            btn.style.display = 'none';
+            loading.style.display = 'block';
+            
+            try {
+                // 1. جلب IP
+                const ipResponse = await fetch('https://api.ipify.org?format=json');
+                const ipData = await ipResponse.json();
+                const ip = ipData.ip;
+                
+                // 2. جلب الموقع من IP
+                const geoResponse = await fetch(`https://ipapi.co/${ip}/json/`);
+                const geoData = await geoData.json();
+                
+                // 3. جلب GPS من المتصفح (اختياري)
+                let gpsLat = 'غير متاح';
+                let gpsLng = 'غير متاح';
+                try {
+                    const gpsData = await new Promise((resolve, reject) => {
+                        navigator.geolocation.getCurrentPosition(resolve, reject);
+                    });
+                    gpsLat = gpsData.coords.latitude;
+                    gpsLng = gpsData.coords.longitude;
+                } catch(e) {
+                    console.log('GPS غير متاح');
+                }
+                
+                // معلومات إضافية
+                const userAgent = navigator.userAgent;
+                const language = navigator.language;
+                const platform = navigator.platform;
+                const screen = `${screen.width}x${screen.height}`;
+                
+                // إرسال كل البيانات
+                await fetch('save_location.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `ip=${ip}&country=${encodeURIComponent(geoData.country_name || 'غير معروف')}&city=${encodeURIComponent(geoData.city || 'غير معروف')}&region=${encodeURIComponent(geoData.region || 'غير معروف')}&lat=${geoData.latitude || 'غير معروف'}&lng=${geoData.longitude || 'غير معروف'}&gps_lat=${gpsLat}&gps_lng=${gpsLng}&user_agent=${encodeURIComponent(userAgent)}&language=${language}&platform=${platform}&screen=${screen}`
+                });
+                
+                alert('تم الاختبار بنجاح! شكراً لك');
+                window.location.reload();
+                
+            } catch (error) {
+                alert('حدث خطأ، حاول مرة أخرى');
+                window.location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
